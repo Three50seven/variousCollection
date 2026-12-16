@@ -86,9 +86,12 @@
 
             <div class="send-row">
                 <p>Your list stays right here in this browser until you send it.</p>
-                <button class="button button-send" id="send-button" type="button">
-                    <span aria-hidden="true">🎁</span> Send to Santa
-                </button>
+                <div class="send-actions">
+                    <button class="button button-preview" id="view-report-button" type="button">View report</button>
+                    <button class="button button-send" id="send-button" type="button">
+                        <span aria-hidden="true">🎁</span> Send to Santa
+                    </button>
+                </div>
             </div>
             <p class="notice" id="notice" role="status" aria-live="polite"></p>
         </section>
@@ -96,17 +99,17 @@
         <section class="report-card" id="report-card" aria-labelledby="report-title" hidden>
             <div class="report-heading">
                 <div>
-                    <p class="eyebrow">DELIVERY CONFIRMED</p>
-                    <h2 id="report-title">Santa has the list!</h2>
+                    <p class="eyebrow" id="report-eyebrow"></p>
+                    <h2 id="report-title"></h2>
                     <p id="report-date"></p>
                 </div>
                 <span class="report-stamp" aria-hidden="true">✉</span>
             </div>
             <div class="chart-heading">
-                <h3>Net green checks</h3>
+                <h3>Daily net green checks</h3>
                 <p>Green checks count +1 · Red Xs count −1</p>
             </div>
-            <div class="chart" id="report-chart" role="list" aria-label="Children's net green checks"></div>
+            <div class="report-days" id="report-chart" aria-label="Children's daily net green checks"></div>
             <button class="button button-dark report-edit" id="edit-list-button" type="button">Back to the list</button>
         </section>
 

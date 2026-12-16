@@ -24,6 +24,8 @@
         notice: document.getElementById("notice"),
         recordCard: document.getElementById("record-card"),
         reportCard: document.getElementById("report-card"),
+        reportEyebrow: document.getElementById("report-eyebrow"),
+        reportTitle: document.getElementById("report-title"),
         reportDate: document.getElementById("report-date"),
         reportChart: document.getElementById("report-chart"),
         parcelOverlay: document.getElementById("parcel-overlay")
@@ -159,7 +161,6 @@
         delete state.reports[selectedDate];
         saveState();
         renderRecord();
-        renderReport();
     }
 
     function netScore(child, date) {
@@ -167,42 +168,85 @@
         return marks.reduce(function (net, mark) { return net + (mark.type === "green" ? 1 : -1); }, 0);
     }
 
-    function renderReport() {
-        var report = state.reports[selectedDate];
-        elements.reportCard.hidden = !report;
-        elements.recordCard.hidden = Boolean(report);
-        if (!report) return;
-        elements.reportDate.textContent = "Sent on " + formatDate(selectedDate);
+    function showReport(preview) {
+        elements.reportCard.hidden = false;
+        elements.recordCard.hidden = true;
+        elements.reportEyebrow.textContent = preview ? "REPORT PREVIEW" : "DELIVERY CONFIRMED";
+        elements.reportTitle.textContent = preview ? "Daily list report" : "Santa has the list!";
+        elements.reportDate.textContent = preview
+            ? "Preview only — this report has not been sent to Santa."
+            : "Sent on " + formatDate(selectedDate) + " · showing all recorded days.";
         elements.reportChart.replaceChildren();
-        var maximum = Math.max(1, ...report.children.map(function (child) { return Math.abs(child.net); }));
-        report.children.forEach(function (child) {
-            var row = document.createElement("div");
-            row.className = "chart-row";
-            row.setAttribute("role", "listitem");
-            var name = document.createElement("span");
-            name.className = "chart-name";
-            name.textContent = child.name;
-            var track = document.createElement("span");
-            track.className = "chart-track";
-            track.setAttribute("aria-hidden", "true");
-            var bar = document.createElement("span");
-            bar.className = "chart-bar" + (child.net < 0 ? " negative" : "");
-            var width = Math.abs(child.net) / maximum * 48;
-            bar.style.width = width + "%";
-            bar.style.left = child.net < 0 ? (50 - width) + "%" : "50%";
-            track.appendChild(bar);
-            var value = document.createElement("span");
-            value.className = "chart-value " + (child.net < 0 ? "negative" : "positive");
-            value.textContent = child.net > 0 ? "+" + child.net : String(child.net);
-            value.setAttribute("aria-label", child.net + " net green checks");
-            row.append(name, track, value);
-            elements.reportChart.appendChild(row);
+
+        var dates = new Set([selectedDate]);
+        state.children.forEach(function (child) {
+            Object.keys(child.marks).forEach(function (date) { dates.add(date); });
+        });
+        Object.keys(state.reports).forEach(function (date) { dates.add(date); });
+
+        Array.from(dates).sort().forEach(function (date) {
+            var day = document.createElement("section");
+            day.className = "report-day";
+            var heading = document.createElement("div");
+            heading.className = "report-day-heading";
+            var dateTitle = document.createElement("h4");
+            dateTitle.textContent = formatDate(date);
+            heading.appendChild(dateTitle);
+            if (state.reports[date]) {
+                var sentLabel = document.createElement("span");
+                sentLabel.className = "sent-label";
+                sentLabel.textContent = "Sent to Santa";
+                heading.appendChild(sentLabel);
+            }
+
+            var dailyChart = document.createElement("div");
+            dailyChart.className = "chart";
+            dailyChart.setAttribute("role", "list");
+            dailyChart.setAttribute("aria-label", "Net green checks for " + formatDate(date));
+            var dailyScores = state.children.map(function (child) {
+                var marks = child.marks[date] || [];
+                var greens = marks.filter(function (mark) { return mark.type === "green"; }).length;
+                var reds = marks.filter(function (mark) { return mark.type === "red"; }).length;
+                return { child: child, greens: greens, reds: reds, net: greens - reds };
+            });
+            var maximum = Math.max(1, ...dailyScores.map(function (score) { return Math.abs(score.net); }));
+
+            dailyScores.forEach(function (score) {
+                var row = document.createElement("div");
+                row.className = "chart-row";
+                row.setAttribute("role", "listitem");
+                row.setAttribute("aria-label", score.child.name + " on " + formatDate(date) + ": "
+                    + score.greens + " green checks, " + score.reds + " red Xs, " + score.net + " net.");
+                var name = document.createElement("span");
+                name.className = "chart-name";
+                name.textContent = score.child.name;
+                var track = document.createElement("span");
+                track.className = "chart-track";
+                track.setAttribute("aria-hidden", "true");
+                var bar = document.createElement("span");
+                bar.className = "chart-bar" + (score.net < 0 ? " negative" : "");
+                var width = Math.abs(score.net) / maximum * 48;
+                bar.style.width = width + "%";
+                bar.style.left = score.net < 0 ? (50 - width) + "%" : "50%";
+                track.appendChild(bar);
+                var value = document.createElement("span");
+                value.className = "chart-value " + (score.net < 0 ? "negative" : "positive");
+                value.textContent = score.net > 0 ? "+" + score.net : String(score.net);
+                var counts = document.createElement("small");
+                counts.className = "chart-counts";
+                counts.textContent = score.greens + " ✓ · " + score.reds + " ×";
+                value.appendChild(counts);
+                row.append(name, track, value);
+                dailyChart.appendChild(row);
+            });
+            day.append(heading, dailyChart);
+            elements.reportChart.appendChild(day);
         });
     }
 
     function sendToSanta() {
         if (state.reports[selectedDate]) {
-            renderReport();
+            showReport(false);
             return;
         }
         state.reports[selectedDate] = {
@@ -218,7 +262,7 @@
         elements.parcelOverlay.hidden = false;
         window.setTimeout(function () {
             elements.parcelOverlay.hidden = true;
-            renderReport();
+            showReport(false);
             elements.reportCard.scrollIntoView({ behavior: "smooth", block: "start" });
         }, 1300);
     }
@@ -244,7 +288,6 @@
         elements.nameInput.value = "";
         saveState();
         renderRecord();
-        renderReport();
     });
 
     elements.childList.addEventListener("click", function (event) {
@@ -257,7 +300,6 @@
         delete state.reports[selectedDate];
         saveState();
         renderRecord();
-        renderReport();
     });
 
     elements.childSelect.addEventListener("change", function () {
@@ -270,7 +312,6 @@
         if (!elements.dateInput.value) return;
         selectedDate = elements.dateInput.value;
         renderRecord();
-        renderReport();
     });
     document.getElementById("add-red").addEventListener("click", function () { addMark("red"); });
     document.getElementById("add-green").addEventListener("click", function () { addMark("green"); });
@@ -282,9 +323,11 @@
         delete state.reports[selectedDate];
         saveState();
         renderRecord();
-        renderReport();
     });
 
+    document.getElementById("view-report-button").addEventListener("click", function () {
+        showReport(true);
+    });
     document.getElementById("send-button").addEventListener("click", sendToSanta);
     document.getElementById("edit-list-button").addEventListener("click", function () {
         elements.reportCard.hidden = true;
@@ -301,12 +344,10 @@
         elements.dateInput.value = selectedDate;
         saveState();
         renderRecord();
-        renderReport();
     });
 
     loadState();
     selectedChildId = state.children[0].id;
     elements.dateInput.value = selectedDate;
     renderRecord();
-    renderReport();
 }());
