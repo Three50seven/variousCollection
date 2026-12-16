@@ -1,0 +1,126 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <meta name="theme-color" content="#12342c">
+    <title>Santa's List</title>
+    <link rel="stylesheet" href="santas-list.css">
+    <script src="santas-list.js" defer></script>
+</head>
+<body>
+    <main class="app-shell">
+        <a class="back-link" href="../../index.html">← Back to the collection</a>
+
+        <header class="hero">
+            <div class="hero-copy">
+                <p class="eyebrow">THE NORTH POLE CHECK-IN</p>
+                <h1>Santa's List</h1>
+                <p class="hero-intro">Celebrate the little wins, one day at a time.</p>
+            </div>
+            <div class="hero-badge" aria-hidden="true">🎄</div>
+        </header>
+
+        <section class="list-card" aria-labelledby="children-heading">
+            <div class="section-heading">
+                <div>
+                    <p class="eyebrow">YOUR CREW</p>
+                    <h2 id="children-heading">Children on the list</h2>
+                </div>
+                <button class="text-button" id="reset-button" type="button">Reset all data</button>
+            </div>
+            <form class="add-child-form" id="add-child-form">
+                <label class="sr-only" for="new-child-name">New child's name</label>
+                <input id="new-child-name" name="name" type="text" maxlength="40" placeholder="Add a child's name" required>
+                <button class="button button-dark" type="submit">Add child <span aria-hidden="true">+</span></button>
+            </form>
+            <ul class="child-list" id="child-list" aria-label="Children"></ul>
+        </section>
+
+        <section class="record-card" id="record-card" aria-labelledby="current-child-name">
+            <div class="record-topline">
+                <div class="child-switcher">
+                    <button class="circle-button" id="previous-child" type="button" aria-label="Previous child">←</button>
+                    <label class="sr-only" for="child-select">Choose a child</label>
+                    <select id="child-select" aria-label="Choose a child"></select>
+                    <button class="circle-button" id="next-child" type="button" aria-label="Next child">→</button>
+                </div>
+                <div class="date-picker">
+                    <label for="record-date">Today's date</label>
+                    <input id="record-date" type="date">
+                </div>
+            </div>
+
+            <div class="child-summary">
+                <p class="eyebrow">TODAY'S CHECK-IN</p>
+                <h2 id="current-child-name"></h2>
+                <div class="score-summary">
+                    <span class="score score-good"><span aria-hidden="true">✓</span> <b id="green-count">0</b> good choices</span>
+                    <span class="score score-red"><span aria-hidden="true">×</span> <b id="red-count">0</b> oops moments</span>
+                </div>
+            </div>
+
+            <div class="mark-actions" aria-label="Add a mark">
+                <button class="button button-red" id="add-red" type="button">
+                    <span class="action-symbol" aria-hidden="true">×</span>
+                    <span>Add a red X</span>
+                </button>
+                <div class="action-date" aria-label="Marks are for the selected date">
+                    <span class="date-sparkle" aria-hidden="true">✦</span>
+                    <span id="action-date-label"></span>
+                    <span class="date-sparkle" aria-hidden="true">✦</span>
+                </div>
+                <button class="button button-green" id="add-green" type="button">
+                    <span class="action-symbol" aria-hidden="true">✓</span>
+                    <span>Add a green check</span>
+                </button>
+            </div>
+
+            <div class="marks-section">
+                <div class="marks-heading">
+                    <h3>Today's marks</h3>
+                    <span>Tap any mark to remove it</span>
+                </div>
+                <div class="marks-list" id="marks-list" aria-live="polite"></div>
+            </div>
+
+            <div class="send-row">
+                <p>Your list stays right here in this browser until you send it.</p>
+                <div class="send-actions">
+                    <button class="button button-preview" id="view-report-button" type="button">View report</button>
+                    <button class="button button-send" id="send-button" type="button">
+                        <span aria-hidden="true">🎁</span> Send to Santa
+                    </button>
+                </div>
+            </div>
+            <p class="notice" id="notice" role="status" aria-live="polite"></p>
+        </section>
+
+        <section class="report-card" id="report-card" aria-labelledby="report-title" hidden>
+            <div class="report-heading">
+                <div>
+                    <p class="eyebrow" id="report-eyebrow"></p>
+                    <h2 id="report-title"></h2>
+                    <p id="report-date"></p>
+                </div>
+                <span class="report-stamp" aria-hidden="true">✉</span>
+            </div>
+            <div class="chart-heading">
+                <h3>Daily net green checks</h3>
+                <p>Green checks count +1 · Red Xs count −1</p>
+            </div>
+            <div class="report-days" id="report-chart" aria-label="Children's daily net green checks"></div>
+            <button class="button button-dark report-edit" id="edit-list-button" type="button">Back to the list</button>
+        </section>
+
+        <div class="parcel-overlay" id="parcel-overlay" aria-hidden="true" hidden>
+            <div class="parcel">
+                <span class="parcel-bow">✦</span>
+                <span class="parcel-box">🎁</span>
+            </div>
+            <p>Wrapping up the good stuff...</p>
+        </div>
+        <footer>Made with a little North Pole magic <span aria-hidden="true">✦</span></footer>
+    </main>
+</body>
+</html>
