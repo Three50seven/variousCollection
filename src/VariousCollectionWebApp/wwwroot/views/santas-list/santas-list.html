@@ -109,7 +109,16 @@
                 <h3>Daily net green checks</h3>
                 <p>Green checks count +1 · Red Xs count −1</p>
             </div>
-            <div class="report-days" id="report-chart" aria-label="Children's daily net green checks"></div>
+            <div class="chart-range" role="group" aria-label="Chart date range">
+                <button class="range-button" type="button" data-range="1" aria-pressed="false">1 day</button>
+                <button class="range-button" type="button" data-range="5" aria-pressed="false">5 days</button>
+                <button class="range-button" type="button" data-range="month" aria-pressed="false">1 month</button>
+                <button class="range-button" type="button" data-range="year" aria-pressed="false">1 year</button>
+                <button class="range-button" type="button" data-range="max" aria-pressed="true">Max</button>
+            </div>
+            <div class="chart-scroll" id="report-chart" aria-label="Children's daily net green checks"></div>
+            <div class="chart-children-heading">Children on this chart</div>
+            <div class="chart-children" id="chart-children" role="group" aria-label="Show or hide a child's line"></div>
             <button class="button button-dark report-edit" id="edit-list-button" type="button">Back to the list</button>
         </section>
 
