@@ -430,12 +430,12 @@
     function christmasStatus(score) {
         if (score <= -6) return "Very naughty";
         if (score < 0) return "Naughty";
-        if (score === 0) return "Need to try better next year";
+        if (score === 0) return "Try better next year";
         if (score <= 5) return "Nice";
         if (score <= 15) return "Very nice";
-        if (score <= 30) return "Great";
-        if (score <= 50) return "Fantastic";
-        return "Saints";
+        if (score <= 30) return "Super nice";
+        if (score <= 50) return "Amazingly nice";
+        return "Saintly";
     }
 
     function runChristmasEveReport() {
@@ -475,7 +475,7 @@
             status.textContent = christmasStatus(net);
             var reward = document.createElement("span");
             reward.className = "verdict-reward";
-            reward.textContent = net > 0 ? "A present from Santa" : "Lumps of coal";
+            reward.textContent = net > 0 ? "Presents from Santa" : "Lumps of coal";
             var score = document.createElement("span");
             score.className = "verdict-score";
             score.textContent = (net > 0 ? "+" : "") + net + " net green checks";
