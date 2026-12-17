@@ -234,6 +234,15 @@ button:focus-visible, input:focus-visible, select:focus-visible, a:focus-visible
     background: #fff;
     color: var(--ink);
 }
+.christmas-countdown {
+    padding: 6px 9px;
+    border-radius: 999px;
+    background: var(--green-pale);
+    color: #226b48;
+    font-size: .72rem;
+    font-weight: 800;
+    white-space: nowrap;
+}
 .child-summary { padding: 34px 0 22px; text-align: center; }
 .child-summary .eyebrow { margin-bottom: 7px; }
 .child-summary h2 { font-size: 2rem; }

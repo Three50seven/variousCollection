@@ -18,6 +18,7 @@
         childSelect: document.getElementById("child-select"),
         nameInput: document.getElementById("new-child-name"),
         dateInput: document.getElementById("record-date"),
+        christmasCountdown: document.getElementById("christmas-countdown"),
         currentChild: document.getElementById("current-child-name"),
         greenCount: document.getElementById("green-count"),
         redCount: document.getElementById("red-count"),
@@ -414,6 +415,18 @@
         elements.christmasReportButton.hidden = getToday().slice(5) !== "12-24";
     }
 
+    function updateChristmasCountdown() {
+        var today = new Date();
+        var year = today.getFullYear();
+        if (today.getMonth() === 11 && today.getDate() > 25) year += 1;
+        var todayUtc = Date.UTC(today.getFullYear(), today.getMonth(), today.getDate());
+        var christmasUtc = Date.UTC(year, 11, 25);
+        var daysRemaining = Math.round((christmasUtc - todayUtc) / 86400000);
+        elements.christmasCountdown.textContent = daysRemaining + (daysRemaining === 1
+            ? " day until Christmas"
+            : " days until Christmas");
+    }
+
     function christmasStatus(score) {
         if (score <= -6) return "Very naughty";
         if (score < 0) return "Naughty";
@@ -578,5 +591,9 @@
     selectedChildId = state.children[0].id;
     elements.dateInput.value = selectedDate;
     renderRecord();
-    window.setInterval(updateChristmasReportAvailability, 60000);
+    updateChristmasCountdown();
+    window.setInterval(function () {
+        updateChristmasReportAvailability();
+        updateChristmasCountdown();
+    }, 60000);
 }());
