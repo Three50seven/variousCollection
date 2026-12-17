@@ -31,7 +31,13 @@
         reportDate: document.getElementById("report-date"),
         reportChart: document.getElementById("report-chart"),
         chartChildren: document.getElementById("chart-children"),
-        parcelOverlay: document.getElementById("parcel-overlay")
+        dailyReportView: document.getElementById("daily-report-view"),
+        christmasReport: document.getElementById("christmas-report"),
+        christmasReportTitle: document.getElementById("christmas-report-title"),
+        christmasReportPeriod: document.getElementById("christmas-report-period"),
+        christmasResults: document.getElementById("christmas-results"),
+        christmasReportButton: document.getElementById("christmas-report-button"),
+        mailboxOverlay: document.getElementById("mailbox-overlay")
     };
 
     function createId() {
@@ -157,6 +163,7 @@
             });
         }
         renderChildren();
+        updateChristmasReportAvailability();
     }
 
     function addMark(type) {
@@ -370,6 +377,8 @@
     function showReport(preview) {
         elements.reportCard.hidden = false;
         elements.recordCard.hidden = true;
+        elements.dailyReportView.hidden = false;
+        elements.christmasReport.hidden = true;
         elements.reportEyebrow.textContent = preview ? "REPORT PREVIEW" : "DELIVERY CONFIRMED";
         elements.reportTitle.textContent = preview ? "Santa's list report" : "Santa has the list!";
         elements.reportDate.textContent = preview
@@ -393,12 +402,75 @@
             delete state.reports[selectedDate];
             return;
         }
-        elements.parcelOverlay.hidden = false;
+        elements.mailboxOverlay.hidden = false;
         window.setTimeout(function () {
-            elements.parcelOverlay.hidden = true;
+            elements.mailboxOverlay.hidden = true;
             showReport(false);
             elements.reportCard.scrollIntoView({ behavior: "smooth", block: "start" });
         }, 1300);
+    }
+
+    function updateChristmasReportAvailability() {
+        elements.christmasReportButton.hidden = getToday().slice(5) !== "12-24";
+    }
+
+    function christmasStatus(score) {
+        if (score <= -6) return "Very naughty";
+        if (score < 0) return "Naughty";
+        if (score === 0) return "Need to try better next year";
+        if (score <= 5) return "Nice";
+        if (score <= 15) return "Very nice";
+        if (score <= 30) return "Great";
+        if (score <= 50) return "Fantastic";
+        return "Saints";
+    }
+
+    function runChristmasEveReport() {
+        var today = getToday();
+        if (today.slice(5) !== "12-24") return;
+        var year = Number(today.slice(0, 4));
+        var startDate = (year - 1) + "-12-25";
+        var endDate = year + "-12-24";
+
+        elements.recordCard.hidden = true;
+        elements.reportCard.hidden = false;
+        elements.dailyReportView.hidden = true;
+        elements.christmasReport.hidden = false;
+        elements.reportEyebrow.textContent = "CHRISTMAS EVE REPORT";
+        elements.reportTitle.textContent = "Santa's verdict is in!";
+        elements.reportDate.textContent = "A fresh report, ready to run again whenever you like.";
+        elements.christmasReportTitle.textContent = "How did everyone do?";
+        elements.christmasReportPeriod.textContent = formatDate(startDate) + " – " + formatDate(endDate);
+        elements.christmasResults.replaceChildren();
+
+        state.children.forEach(function (child) {
+            var net = Object.keys(child.marks).reduce(function (total, date) {
+                return date >= startDate && date <= endDate ? total + netScore(child, date) : total;
+            }, 0);
+            var result = document.createElement("article");
+            result.className = "christmas-result" + (net > 0 ? "" : " is-coal");
+
+            var icon = document.createElement("span");
+            icon.className = "verdict-icon " + (net > 0 ? "is-gift" : "is-coal");
+            icon.setAttribute("aria-hidden", "true");
+            icon.textContent = net > 0 ? "🎁" : "🪨";
+
+            var name = document.createElement("h4");
+            name.textContent = child.name;
+            var status = document.createElement("span");
+            status.className = "verdict-status";
+            status.textContent = christmasStatus(net);
+            var reward = document.createElement("span");
+            reward.className = "verdict-reward";
+            reward.textContent = net > 0 ? "A present from Santa" : "Lumps of coal";
+            var score = document.createElement("span");
+            score.className = "verdict-score";
+            score.textContent = (net > 0 ? "+" : "") + net + " net green checks";
+
+            result.append(icon, name, status, reward, score);
+            elements.christmasResults.appendChild(result);
+        });
+        elements.reportCard.scrollIntoView({ behavior: "smooth", block: "start" });
     }
 
     function moveChild(direction) {
@@ -462,6 +534,7 @@
     document.getElementById("view-report-button").addEventListener("click", function () {
         showReport(true);
     });
+    elements.christmasReportButton.addEventListener("click", runChristmasEveReport);
     document.querySelectorAll(".range-button").forEach(function (button) {
         button.addEventListener("click", function () {
             chartRange = button.dataset.range;
@@ -505,4 +578,5 @@
     selectedChildId = state.children[0].id;
     elements.dateInput.value = selectedDate;
     renderRecord();
+    window.setInterval(updateChristmasReportAvailability, 60000);
 }());

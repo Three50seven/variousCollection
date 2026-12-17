@@ -88,8 +88,9 @@
                 <p>Your list stays right here in this browser until you send it.</p>
                 <div class="send-actions">
                     <button class="button button-preview" id="view-report-button" type="button">View report</button>
+                    <button class="button button-christmas" id="christmas-report-button" type="button" hidden>Christmas Eve report</button>
                     <button class="button button-send" id="send-button" type="button">
-                        <span aria-hidden="true">🎁</span> Send to Santa
+                        <span aria-hidden="true">📮</span> Send to Santa
                     </button>
                 </div>
             </div>
@@ -105,29 +106,40 @@
                 </div>
                 <span class="report-stamp" aria-hidden="true">✉</span>
             </div>
-            <div class="chart-heading">
-                <h3>Daily net green checks</h3>
-                <p>Green checks count +1 · Red Xs count −1</p>
+            <div id="daily-report-view">
+                <div class="chart-heading">
+                    <h3>Daily net green checks</h3>
+                    <p>Green checks count +1 · Red Xs count −1</p>
+                </div>
+                <div class="chart-range" role="group" aria-label="Chart date range">
+                    <button class="range-button" type="button" data-range="1" aria-pressed="false">1 day</button>
+                    <button class="range-button" type="button" data-range="5" aria-pressed="false">5 days</button>
+                    <button class="range-button" type="button" data-range="month" aria-pressed="false">1 month</button>
+                    <button class="range-button" type="button" data-range="year" aria-pressed="false">1 year</button>
+                    <button class="range-button" type="button" data-range="max" aria-pressed="true">Max</button>
+                </div>
+                <div class="chart-scroll" id="report-chart" aria-label="Children's daily net green checks"></div>
+                <div class="chart-children-heading">Children on this chart</div>
+                <div class="chart-children" id="chart-children" role="group" aria-label="Show or hide a child's line"></div>
             </div>
-            <div class="chart-range" role="group" aria-label="Chart date range">
-                <button class="range-button" type="button" data-range="1" aria-pressed="false">1 day</button>
-                <button class="range-button" type="button" data-range="5" aria-pressed="false">5 days</button>
-                <button class="range-button" type="button" data-range="month" aria-pressed="false">1 month</button>
-                <button class="range-button" type="button" data-range="year" aria-pressed="false">1 year</button>
-                <button class="range-button" type="button" data-range="max" aria-pressed="true">Max</button>
+            <div class="christmas-report" id="christmas-report" hidden>
+                <div class="christmas-report-heading">
+                    <p class="eyebrow">SANTA'S CHRISTMAS EVE VERDICT</p>
+                    <h3 id="christmas-report-title"></h3>
+                    <p id="christmas-report-period"></p>
+                </div>
+                <div class="christmas-results" id="christmas-results" aria-live="polite"></div>
             </div>
-            <div class="chart-scroll" id="report-chart" aria-label="Children's daily net green checks"></div>
-            <div class="chart-children-heading">Children on this chart</div>
-            <div class="chart-children" id="chart-children" role="group" aria-label="Show or hide a child's line"></div>
             <button class="button button-dark report-edit" id="edit-list-button" type="button">Back to the list</button>
         </section>
 
-        <div class="parcel-overlay" id="parcel-overlay" aria-hidden="true" hidden>
-            <div class="parcel">
-                <span class="parcel-bow">✦</span>
-                <span class="parcel-box">🎁</span>
+        <div class="mailbox-overlay" id="mailbox-overlay" aria-hidden="true" hidden>
+            <div class="mailbox-animation">
+                <span class="mailbox-flag" aria-hidden="true"></span>
+                <span class="mailbox-letter" aria-hidden="true">✉</span>
+                <span class="mailbox-icon" aria-hidden="true">📬</span>
             </div>
-            <p>Wrapping up the good stuff...</p>
+            <p>On its way to Santa...</p>
         </div>
         <footer>Made with a little North Pole magic <span aria-hidden="true">✦</span></footer>
     </main>
