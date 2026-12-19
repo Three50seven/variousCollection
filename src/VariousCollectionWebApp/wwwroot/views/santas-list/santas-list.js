@@ -2,13 +2,9 @@
     "use strict";
 
     var STORAGE_KEY = "various-collection-santas-list-v1";
+    var DATA_VERSION = 2;
     var DEFAULT_NAMES = ["child 1", "child 2", "child 3"];
-    var state = {
-        children: DEFAULT_NAMES.map(function (name) {
-            return { id: createId(), name: name, marks: {} };
-        }),
-        reports: {}
-    };
+    var state = createDefaultState();
     var selectedChildId = null;
     var selectedDate = getToday();
     var chartRange = "max";
@@ -17,12 +13,18 @@
         childList: document.getElementById("child-list"),
         childSelect: document.getElementById("child-select"),
         nameInput: document.getElementById("new-child-name"),
+        itemNameInput: document.getElementById("new-item-name"),
+        itemList: document.getElementById("item-list"),
+        itemsChildName: document.getElementById("items-child-name"),
         dateInput: document.getElementById("record-date"),
         christmasCountdown: document.getElementById("christmas-countdown"),
         currentChild: document.getElementById("current-child-name"),
         greenCount: document.getElementById("green-count"),
         redCount: document.getElementById("red-count"),
         marksList: document.getElementById("marks-list"),
+        savedData: document.getElementById("saved-data"),
+        dataVersion: document.getElementById("data-version"),
+        backupNotice: document.getElementById("backup-notice"),
         actionDate: document.getElementById("action-date-label"),
         notice: document.getElementById("notice"),
         recordCard: document.getElementById("record-card"),
@@ -45,18 +47,55 @@
         return "child-" + Date.now().toString(36) + "-" + Math.random().toString(36).slice(2, 8);
     }
 
+    function createDefaultState() {
+        return {
+            version: DATA_VERSION,
+            children: DEFAULT_NAMES.map(function (name) {
+                return { id: createId(), name: name, marks: {}, items: [] };
+            }),
+            reports: {}
+        };
+    }
+
     function getToday() {
         var now = new Date();
         return [now.getFullYear(), String(now.getMonth() + 1).padStart(2, "0"), String(now.getDate()).padStart(2, "0")].join("-");
     }
 
-    function isValidState(value) {
-        return value && Array.isArray(value.children) && value.children.length > 0
-            && value.children.every(function (child) {
-                return child && typeof child.id === "string" && typeof child.name === "string"
-                    && child.marks && typeof child.marks === "object" && !Array.isArray(child.marks);
-            })
-            && value.reports && typeof value.reports === "object" && !Array.isArray(value.reports);
+    function isValidDateKey(value) {
+        if (typeof value !== "string" || !/^\d{4}-\d{2}-\d{2}$/.test(value)) return false;
+        var date = new Date(value + "T00:00:00Z");
+        return !Number.isNaN(date.getTime()) && date.toISOString().slice(0, 10) === value;
+    }
+
+    function isValidState(value, allowLegacyItems) {
+        if (!value || !Array.isArray(value.children) || !value.children.length
+            || !value.reports || typeof value.reports !== "object" || Array.isArray(value.reports)
+            || !Object.keys(value.reports).every(isValidDateKey)) {
+            return false;
+        }
+        var childIds = new Set();
+        return value.children.every(function (child) {
+            if (!child || typeof child.id !== "string" || !child.id || childIds.has(child.id)
+                || typeof child.name !== "string" || !child.name.trim() || child.name.length > 40
+                || !child.marks || typeof child.marks !== "object" || Array.isArray(child.marks)
+                || (!allowLegacyItems && !Array.isArray(child.items))
+                || (Array.isArray(child.items) && !child.items.every(function (item) {
+                    return item && typeof item.id === "string" && !!item.id
+                        && typeof item.name === "string" && !!item.name.trim() && item.name.length <= 100
+                        && isValidDateKey(item.addedDate);
+                }))) {
+                return false;
+            }
+            childIds.add(child.id);
+            return Object.keys(child.marks).every(function (date) {
+                return isValidDateKey(date) && Array.isArray(child.marks[date])
+                    && child.marks[date].every(function (mark) {
+                        return mark && typeof mark.id === "string"
+                            && (mark.type === "green" || mark.type === "red");
+                    });
+            });
+        });
     }
 
     function loadState() {
@@ -65,17 +104,37 @@
             saved = window.localStorage.getItem(STORAGE_KEY);
             if (saved === null) return;
             var parsed = JSON.parse(saved);
-            if (!isValidState(parsed)) throw new Error("Saved list data is not in the expected format.");
+            if (parsed && (parsed.version === undefined || parsed.version === 1)
+                && isValidState(parsed, true)) {
+                parsed.version = DATA_VERSION;
+                parsed.children.forEach(function (child) {
+                    if (!Array.isArray(child.items)) child.items = [];
+                });
+                if (!saveState(parsed)) {
+                    state = parsed;
+                    showNotice("Your older list was upgraded, but the updated version could not be saved in this browser.");
+                } else {
+                    state = parsed;
+                }
+                return;
+            }
+            if (!parsed || parsed.version !== DATA_VERSION) {
+                throw new Error("Saved list data version " + (parsed && parsed.version !== undefined ? parsed.version : "unknown")
+                    + " is not supported. This version of Santa's List uses version " + DATA_VERSION + ".");
+            }
+            if (!isValidState(parsed, false)) throw new Error("Saved list data is not in the expected format.");
             state = parsed;
         } catch (error) {
-            showNotice("Saved list data could not be loaded. Use “Reset all data” to start fresh.");
+            showNotice(error.message + " Use “Reset all data” to start fresh.");
             console.error("Could not load Santa's list data:", error);
         }
     }
 
-    function saveState() {
+    function saveState(data) {
         try {
-            window.localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+            var dataToSave = data || state;
+            dataToSave.version = DATA_VERSION;
+            window.localStorage.setItem(STORAGE_KEY, JSON.stringify(dataToSave));
             elements.notice.textContent = "";
             return true;
         } catch (error) {
@@ -87,6 +146,64 @@
 
     function showNotice(message) {
         elements.notice.textContent = message;
+    }
+
+    function showBackupNotice(message) {
+        elements.backupNotice.textContent = message;
+    }
+
+    function exportData() {
+        elements.savedData.value = JSON.stringify(state, null, 2);
+        elements.savedData.focus();
+        elements.savedData.select();
+        showBackupNotice("Version " + DATA_VERSION + " backup ready. Copy the selected text and save it somewhere safe.");
+    }
+
+    function restoreData() {
+        var parsed;
+        try {
+            if (!elements.savedData.value.trim()) {
+                showBackupNotice("Paste a saved backup into the text box first.");
+                return;
+            }
+            parsed = JSON.parse(elements.savedData.value);
+        } catch (error) {
+            showBackupNotice("This backup is not valid JSON. Check the text and try again.");
+            return;
+        }
+        if (!parsed || typeof parsed.version !== "number" || parsed.version !== DATA_VERSION) {
+            var version = parsed && parsed.version;
+            if (version === undefined || (typeof version === "number" && version < DATA_VERSION)) {
+                showBackupNotice("This backup is from an older or unversioned save (version "
+                    + (version === undefined ? "unknown" : version) + "). This app requires version "
+                    + DATA_VERSION + "; open it in a compatible older version and create a new backup.");
+            } else if (typeof version === "number" && version > DATA_VERSION) {
+                showBackupNotice("This backup is from a newer version (" + version + "). Update Santa's List to version "
+                    + version + " before restoring it here.");
+            } else {
+                showBackupNotice("This backup does not have a valid version number. Nothing was changed.");
+            }
+            return;
+        }
+        if (!isValidState(parsed, false)) {
+            showBackupNotice("This version " + DATA_VERSION + " backup has an invalid or incomplete data structure. Nothing was changed.");
+            return;
+        }
+        if (!window.confirm("Restore this version " + DATA_VERSION + " backup? It will replace the list currently saved in this browser.")) {
+            showBackupNotice("Restore cancelled. Your saved list was not changed.");
+            return;
+        }
+        if (!saveState(parsed)) {
+            showBackupNotice("The backup could not be saved in this browser, so your current list was not replaced.");
+            return;
+        }
+        state = parsed;
+        selectedChildId = state.children[0].id;
+        visibleChartChildIds = null;
+        elements.reportCard.hidden = true;
+        elements.recordCard.hidden = false;
+        renderRecord();
+        showBackupNotice("Version " + DATA_VERSION + " backup restored successfully.");
     }
 
     function selectedChild() {
@@ -141,6 +258,8 @@
         var greens = marks.filter(function (mark) { return mark.type === "green"; }).length;
         var reds = marks.filter(function (mark) { return mark.type === "red"; }).length;
         elements.currentChild.textContent = child.name;
+        elements.itemsChildName.textContent = child.name;
+        elements.itemList.setAttribute("aria-label", child.name + "'s wish list");
         elements.greenCount.textContent = greens;
         elements.redCount.textContent = reds;
         elements.actionDate.textContent = formatDate(selectedDate);
@@ -163,8 +282,41 @@
                 elements.marksList.appendChild(button);
             });
         }
+        renderItems(child);
         renderChildren();
         updateChristmasReportAvailability();
+    }
+
+    function renderItems(child) {
+        elements.itemList.replaceChildren();
+        if (!child.items.length) {
+            var empty = document.createElement("li");
+            empty.className = "empty-marks";
+            empty.textContent = "No gifts or items added yet.";
+            elements.itemList.appendChild(empty);
+            return;
+        }
+        child.items.forEach(function (item) {
+            var row = document.createElement("li");
+            row.className = "wish-item";
+            var copy = document.createElement("div");
+            copy.className = "wish-item-copy";
+            var name = document.createElement("span");
+            name.className = "wish-item-name";
+            name.textContent = item.name;
+            var date = document.createElement("span");
+            date.className = "wish-item-date";
+            date.textContent = "Added " + formatDate(item.addedDate);
+            var remove = document.createElement("button");
+            remove.type = "button";
+            remove.className = "remove-item";
+            remove.dataset.removeItem = item.id;
+            remove.setAttribute("aria-label", "Remove " + item.name + " from " + child.name + "'s wish list");
+            remove.textContent = "Remove";
+            copy.append(name, date);
+            row.append(copy, remove);
+            elements.itemList.appendChild(row);
+        });
     }
 
     function addMark(type) {
@@ -500,7 +652,7 @@
             showNotice("That name is already on the list.");
             return;
         }
-        var child = { id: createId(), name: name, marks: {} };
+        var child = { id: createId(), name: name, marks: {}, items: [] };
         state.children.push(child);
         selectedChildId = child.id;
         delete state.reports[selectedDate];
@@ -520,6 +672,34 @@
         saveState();
         renderRecord();
     });
+
+    document.getElementById("add-item-form").addEventListener("submit", function (event) {
+        event.preventDefault();
+        var name = elements.itemNameInput.value.trim();
+        if (!name) return;
+        var child = selectedChild();
+        child.items.push({ id: createId(), name: name, addedDate: getToday() });
+        if (!saveState()) {
+            child.items.pop();
+            return;
+        }
+        elements.itemNameInput.value = "";
+        renderRecord();
+    });
+
+    elements.itemList.addEventListener("click", function (event) {
+        var button = event.target.closest("[data-remove-item]");
+        if (!button) return;
+        var child = selectedChild();
+        var itemIndex = child.items.findIndex(function (item) { return item.id === button.dataset.removeItem; });
+        if (itemIndex === -1) return;
+        var removedItem = child.items.splice(itemIndex, 1)[0];
+        if (!saveState()) child.items.splice(itemIndex, 0, removedItem);
+        renderRecord();
+    });
+
+    document.getElementById("export-data-button").addEventListener("click", exportData);
+    document.getElementById("restore-data-button").addEventListener("click", restoreData);
 
     elements.childSelect.addEventListener("change", function () {
         selectedChildId = elements.childSelect.value;
@@ -575,11 +755,8 @@
         elements.recordCard.hidden = false;
     });
     document.getElementById("reset-button").addEventListener("click", function () {
-        if (!window.confirm("Reset Santa's list? This removes saved names, marks, and sent reports from this browser.")) return;
-        state.children = DEFAULT_NAMES.map(function (name) {
-            return { id: createId(), name: name, marks: {} };
-        });
-        state.reports = {};
+        if (!window.confirm("Reset Santa's list? This removes saved names, marks, wish list items, and sent reports from this browser.")) return;
+        state = createDefaultState();
         selectedChildId = state.children[0].id;
         selectedDate = getToday();
         elements.dateInput.value = selectedDate;
@@ -588,6 +765,7 @@
     });
 
     loadState();
+    elements.dataVersion.textContent = "Data version " + DATA_VERSION;
     selectedChildId = state.children[0].id;
     elements.dateInput.value = selectedDate;
     renderRecord();
