@@ -37,6 +37,24 @@
             <ul class="child-list" id="child-list" aria-label="Children"></ul>
         </section>
 
+        <section class="list-card backup-card" aria-labelledby="backup-heading">
+            <div class="section-heading">
+                <div>
+                    <p class="eyebrow">KEEP A COPY</p>
+                    <h2 id="backup-heading">Save or restore your list</h2>
+                </div>
+                <span class="data-version" id="data-version"></span>
+            </div>
+            <p class="backup-intro">Create a versioned backup to save your list, or paste a backup below to restore it.</p>
+            <label class="sr-only" for="saved-data">Backup data in JSON format</label>
+            <textarea id="saved-data" rows="6" spellcheck="false" placeholder="Create a backup or paste saved JSON here"></textarea>
+            <div class="backup-actions">
+                <button class="button button-preview" id="export-data-button" type="button">Create backup</button>
+                <button class="button button-dark" id="restore-data-button" type="button">Restore from text</button>
+            </div>
+            <p class="notice backup-notice" id="backup-notice" role="status" aria-live="polite"></p>
+        </section>
+
         <section class="record-card" id="record-card" aria-labelledby="current-child-name">
             <div class="record-topline">
                 <div class="child-switcher">
@@ -84,6 +102,19 @@
                 </div>
                 <div class="marks-list" id="marks-list" aria-live="polite"></div>
             </div>
+
+            <section class="items-section" aria-labelledby="items-heading">
+                <div class="marks-heading">
+                    <h3 id="items-heading"><span id="items-child-name"></span>'s wish list</h3>
+                    <span>Each item shows when it was added</span>
+                </div>
+                <form class="add-item-form" id="add-item-form">
+                    <label class="sr-only" for="new-item-name">New gift or item</label>
+                    <input id="new-item-name" name="item" type="text" maxlength="100" placeholder="Add a gift or item" required>
+                    <button class="button button-dark" type="submit">Add item <span aria-hidden="true">+</span></button>
+                </form>
+                <ul class="item-list" id="item-list" aria-label="Child's wish list"></ul>
+            </section>
 
             <div class="send-row">
                 <p>Your list stays right here in this browser until you send it.</p>
