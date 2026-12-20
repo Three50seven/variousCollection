@@ -78,6 +78,24 @@ button:focus-visible, input:focus-visible, select:focus-visible, a:focus-visible
     box-shadow: 0 0 0 22px rgba(255,255,255,.035), 0 0 0 50px rgba(255,255,255,.025);
 }
 .hero-copy, .hero-badge { position: relative; z-index: 1; }
+.hero-copy { margin-right: auto; }
+.settings-toggle {
+    position: relative;
+    z-index: 2;
+    display: grid;
+    width: 42px;
+    height: 42px;
+    flex: 0 0 auto;
+    place-items: center;
+    margin-left: 14px;
+    border: 1px solid rgba(255,255,255,.35);
+    border-radius: 50%;
+    background: rgba(255,255,255,.1);
+    color: #fff9eb;
+    font-size: 1.35rem;
+    transition: transform .2s ease, background .2s ease;
+}
+.settings-toggle:hover { transform: rotate(25deg); background: rgba(255,255,255,.2); }
 .eyebrow {
     margin: 0 0 8px;
     color: var(--gold);
@@ -113,6 +131,28 @@ button:focus-visible, input:focus-visible, select:focus-visible, a:focus-visible
     background: var(--paper);
     box-shadow: 0 8px 26px rgba(50, 60, 48, .055);
 }
+.settings-panel {
+    margin-top: 20px;
+    padding: 18px;
+    border: 1px solid #e8e3d8;
+    border-radius: 18px;
+    background: #f0eee6;
+    box-shadow: 0 8px 26px rgba(50, 60, 48, .055);
+}
+.settings-panel-heading { display: flex; align-items: center; justify-content: space-between; gap: 16px; padding: 0 8px 3px; }
+.settings-panel-heading .eyebrow { color: #a37c34; }
+.settings-panel-heading h2 { margin: 0; font-family: Georgia, "Times New Roman", serif; font-size: 1.65rem; font-weight: 500; }
+.settings-panel > #settings-content > .list-card:first-child { margin-top: 14px; }
+.settings-panel > #settings-content > .list-card { box-shadow: none; }
+.settings-verdict .button { margin-top: 3px; }
+.admin-verdict-card {
+    margin-top: 14px;
+    padding: 24px;
+    border: 1px solid #e8e3d8;
+    border-radius: 14px;
+    background: var(--paper);
+}
+.admin-verdict-card .report-heading { padding-bottom: 15px; }
 .section-heading, .record-topline, .send-row, .marks-heading, .report-heading, .chart-heading {
     display: flex;
     align-items: center;
@@ -194,6 +234,16 @@ button:focus-visible, input:focus-visible, select:focus-visible, a:focus-visible
     line-height: 1;
 }
 .remove-child:hover { background: var(--red-pale); color: var(--red); }
+.rename-child {
+    padding: 5px 8px;
+    border: 0;
+    border-radius: 999px;
+    background: transparent;
+    color: var(--pine-light);
+    font-size: .72rem;
+    font-weight: 700;
+}
+.rename-child:hover { background: var(--green-pale); }
 
 .button {
     display: inline-flex;
@@ -486,7 +536,11 @@ footer span { color: var(--gold); }
     .back-link { margin-bottom: 13px; }
     .hero { min-height: 155px; padding: 25px 22px; border-radius: 16px; }
     .hero-badge { width: 65px; height: 65px; font-size: 2rem; }
+    .settings-toggle { width: 36px; height: 36px; margin-left: 8px; font-size: 1.15rem; }
     .hero-intro { max-width: 235px; font-size: .9rem; }
+    .settings-panel { padding: 11px; }
+    .settings-panel-heading { padding: 0 5px 3px; }
+    .admin-verdict-card { padding: 17px 12px; }
     .list-card, .record-card, .report-card { padding: 21px 17px; }
     .section-heading h2 { font-size: 1.4rem; }
     .add-child-form { gap: 7px; }
