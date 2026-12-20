@@ -11,7 +11,16 @@
     var visibleChartChildIds = null;
     var elements = {
         childList: document.getElementById("child-list"),
+        childrenNotice: document.getElementById("children-notice"),
         childSelect: document.getElementById("child-select"),
+        settingsToggle: document.getElementById("settings-toggle"),
+        settingsPanel: document.getElementById("settings-panel"),
+        settingsContent: document.getElementById("settings-content"),
+        adminVerdictCard: document.getElementById("admin-verdict-card"),
+        adminVerdictPeriod: document.getElementById("admin-verdict-period"),
+        adminChristmasReportTitle: document.getElementById("admin-christmas-report-title"),
+        adminChristmasReportPeriod: document.getElementById("admin-christmas-report-period"),
+        adminChristmasResults: document.getElementById("admin-christmas-results"),
         nameInput: document.getElementById("new-child-name"),
         itemNameInput: document.getElementById("new-item-name"),
         itemList: document.getElementById("item-list"),
@@ -244,6 +253,13 @@
                 remove.textContent = "×";
                 item.appendChild(remove);
             }
+            var rename = document.createElement("button");
+            rename.type = "button";
+            rename.className = "rename-child";
+            rename.dataset.renameChild = child.id;
+            rename.setAttribute("aria-label", "Rename " + child.name);
+            rename.textContent = "Rename";
+            item.appendChild(rename);
             elements.childList.appendChild(item);
         });
         selectedChildId = selectedChild().id;
@@ -604,13 +620,24 @@
         elements.reportEyebrow.textContent = "CHRISTMAS EVE REPORT";
         elements.reportTitle.textContent = "Santa's verdict is in!";
         elements.reportDate.textContent = "A fresh report, ready to run again whenever you like.";
-        elements.christmasReportTitle.textContent = "How did everyone do?";
-        elements.christmasReportPeriod.textContent = formatDate(startDate) + " – " + formatDate(endDate);
-        elements.christmasResults.replaceChildren();
+        renderChristmasResults(
+            elements.christmasReportTitle,
+            elements.christmasReportPeriod,
+            elements.christmasResults,
+            startDate,
+            endDate
+        );
+        elements.reportCard.scrollIntoView({ behavior: "smooth", block: "start" });
+    }
 
+    function renderChristmasResults(titleElement, periodElement, resultsElement, startDate, endDate, scoreEndDate) {
+        titleElement.textContent = "How did everyone do?";
+        periodElement.textContent = formatDate(startDate) + " – " + formatDate(endDate);
+        resultsElement.replaceChildren();
+        scoreEndDate = scoreEndDate || endDate;
         state.children.forEach(function (child) {
             var net = Object.keys(child.marks).reduce(function (total, date) {
-                return date >= startDate && date <= endDate ? total + netScore(child, date) : total;
+                return date >= startDate && date <= scoreEndDate ? total + netScore(child, date) : total;
             }, 0);
             var result = document.createElement("article");
             result.className = "christmas-result" + (net > 0 ? "" : " is-coal");
@@ -633,9 +660,73 @@
             score.textContent = (net > 0 ? "+" : "") + net + " net green checks";
 
             result.append(icon, name, status, reward, score);
-            elements.christmasResults.appendChild(result);
+            resultsElement.appendChild(result);
         });
-        elements.reportCard.scrollIntoView({ behavior: "smooth", block: "start" });
+    }
+
+    function runVerdictSoFar() {
+        var year = new Date().getFullYear();
+        var startDate = (year - 1) + "-12-25";
+        var endDate = year + "-12-24";
+        elements.settingsContent.hidden = true;
+        elements.adminVerdictCard.hidden = false;
+        elements.adminVerdictPeriod.textContent = "Preview only · includes marks entered through " + formatDate(getToday()) + ".";
+        renderChristmasResults(
+            elements.adminChristmasReportTitle,
+            elements.adminChristmasReportPeriod,
+            elements.adminChristmasResults,
+            startDate,
+            endDate,
+            getToday()
+        );
+        elements.adminVerdictCard.scrollIntoView({ behavior: "smooth", block: "nearest" });
+    }
+
+    function closeSettings() {
+        elements.settingsPanel.hidden = true;
+        elements.settingsToggle.setAttribute("aria-expanded", "false");
+        elements.settingsToggle.setAttribute("aria-label", "Open settings");
+        elements.settingsContent.hidden = false;
+        elements.adminVerdictCard.hidden = true;
+    }
+
+    function toggleSettings() {
+        if (!elements.settingsPanel.hidden) {
+            closeSettings();
+            return;
+        }
+        elements.settingsPanel.hidden = false;
+        elements.settingsToggle.setAttribute("aria-expanded", "true");
+        elements.settingsToggle.setAttribute("aria-label", "Close settings");
+        document.getElementById("close-settings").focus();
+    }
+
+    function renameChild(childId) {
+        var child = state.children.find(function (item) { return item.id === childId; });
+        if (!child) return;
+        var name = window.prompt("Enter a new name for " + child.name + ":", child.name);
+        if (name === null) return;
+        name = name.trim();
+        if (!name || name.length > 40) {
+            elements.childrenNotice.textContent = "A child's name must be between 1 and 40 characters.";
+            return;
+        }
+        if (state.children.some(function (item) {
+            return item.id !== child.id && item.name.toLocaleLowerCase() === name.toLocaleLowerCase();
+        })) {
+            elements.childrenNotice.textContent = "That name is already on the list.";
+            return;
+        }
+        if (name === child.name) return;
+        var previousName = child.name;
+        child.name = name;
+        if (!saveState()) {
+            child.name = previousName;
+            elements.childrenNotice.textContent = "The new name could not be saved in this browser.";
+            return;
+        }
+        elements.childrenNotice.textContent = "";
+        renderRecord();
     }
 
     function moveChild(direction) {
@@ -647,29 +738,57 @@
     document.getElementById("add-child-form").addEventListener("submit", function (event) {
         event.preventDefault();
         var name = elements.nameInput.value.trim();
-        if (!name) return;
+        if (!name) {
+            elements.childrenNotice.textContent = "Enter a child's name first.";
+            return;
+        }
         if (state.children.some(function (child) { return child.name.toLocaleLowerCase() === name.toLocaleLowerCase(); })) {
-            showNotice("That name is already on the list.");
+            elements.childrenNotice.textContent = "That name is already on the list.";
             return;
         }
         var child = { id: createId(), name: name, marks: {}, items: [] };
+        var previousChildId = selectedChildId;
+        var previousReport = state.reports[selectedDate];
         state.children.push(child);
         selectedChildId = child.id;
         delete state.reports[selectedDate];
+        if (!saveState()) {
+            state.children.pop();
+            selectedChildId = previousChildId;
+            if (previousReport) state.reports[selectedDate] = previousReport;
+            elements.childrenNotice.textContent = "The child could not be saved in this browser.";
+            return;
+        }
+        elements.childrenNotice.textContent = "";
         elements.nameInput.value = "";
-        saveState();
         renderRecord();
     });
 
     elements.childList.addEventListener("click", function (event) {
+        var renameButton = event.target.closest("[data-rename-child]");
+        if (renameButton) {
+            renameChild(renameButton.dataset.renameChild);
+            return;
+        }
         var removeButton = event.target.closest("[data-remove-child]");
         if (!removeButton) return;
         var child = state.children.find(function (item) { return item.id === removeButton.dataset.removeChild; });
         if (!child || state.children.length <= 1) return;
+        var childIndex = state.children.indexOf(child);
+        var previousChildId = selectedChildId;
+        var previousReport = state.reports[selectedDate];
         state.children = state.children.filter(function (item) { return item.id !== child.id; });
         if (selectedChildId === child.id) selectedChildId = state.children[0].id;
         delete state.reports[selectedDate];
-        saveState();
+        if (!saveState()) {
+            state.children.splice(childIndex, 0, child);
+            selectedChildId = previousChildId;
+            if (previousReport) state.reports[selectedDate] = previousReport;
+            elements.childrenNotice.textContent = "The child could not be removed because the change could not be saved.";
+            renderRecord();
+            return;
+        }
+        elements.childrenNotice.textContent = "";
         renderRecord();
     });
 
@@ -700,6 +819,23 @@
 
     document.getElementById("export-data-button").addEventListener("click", exportData);
     document.getElementById("restore-data-button").addEventListener("click", restoreData);
+    elements.settingsToggle.addEventListener("click", toggleSettings);
+    document.getElementById("close-settings").addEventListener("click", function () {
+        closeSettings();
+        elements.settingsToggle.focus();
+    });
+    document.getElementById("verdict-preview-button").addEventListener("click", runVerdictSoFar);
+    document.getElementById("back-to-settings").addEventListener("click", function () {
+        elements.adminVerdictCard.hidden = true;
+        elements.settingsContent.hidden = false;
+        document.getElementById("verdict-preview-button").focus();
+    });
+    document.addEventListener("keydown", function (event) {
+        if (event.key === "Escape" && !elements.settingsPanel.hidden) {
+            closeSettings();
+            elements.settingsToggle.focus();
+        }
+    });
 
     elements.childSelect.addEventListener("change", function () {
         selectedChildId = elements.childSelect.value;

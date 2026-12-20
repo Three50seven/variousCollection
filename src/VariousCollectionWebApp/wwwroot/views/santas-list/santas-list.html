@@ -19,8 +19,20 @@
                 <p class="hero-intro">Celebrate the little wins, one day at a time.</p>
             </div>
             <div class="hero-badge" aria-hidden="true">🎄</div>
+            <button class="settings-toggle" id="settings-toggle" type="button" aria-controls="settings-panel" aria-expanded="false" aria-label="Open settings" title="Settings">
+                <span aria-hidden="true">⚙</span>
+            </button>
         </header>
 
+        <section class="settings-panel" id="settings-panel" aria-labelledby="settings-heading" hidden>
+            <div class="settings-panel-heading">
+                <div>
+                    <p class="eyebrow">GROWN-UP CORNER</p>
+                    <h2 id="settings-heading">Settings</h2>
+                </div>
+                <button class="circle-button" id="close-settings" type="button" aria-label="Close settings">×</button>
+            </div>
+            <div id="settings-content">
         <section class="list-card" aria-labelledby="children-heading">
             <div class="section-heading">
                 <div>
@@ -35,6 +47,7 @@
                 <button class="button button-dark" type="submit">Add child <span aria-hidden="true">+</span></button>
             </form>
             <ul class="child-list" id="child-list" aria-label="Children"></ul>
+            <p class="notice" id="children-notice" role="status" aria-live="polite"></p>
         </section>
 
         <section class="list-card backup-card" aria-labelledby="backup-heading">
@@ -53,6 +66,38 @@
                 <button class="button button-dark" id="restore-data-button" type="button">Restore from text</button>
             </div>
             <p class="notice backup-notice" id="backup-notice" role="status" aria-live="polite"></p>
+        </section>
+
+            <section class="list-card settings-verdict" aria-labelledby="verdict-preview-heading">
+                <div class="section-heading">
+                    <div>
+                        <p class="eyebrow">JUST FOR GROWN-UPS</p>
+                        <h2 id="verdict-preview-heading">Preview Santa's verdict</h2>
+                    </div>
+                </div>
+                <p class="backup-intro">See each child's year-to-date verdict using Christmas Eve's scoring period, from Dec. 25 through today. This preview does not replace the official Christmas Eve report.</p>
+                <button class="button button-christmas" id="verdict-preview-button" type="button">Preview verdict so far</button>
+            </section>
+            </div>
+            <section class="admin-verdict-card" id="admin-verdict-card" aria-labelledby="admin-verdict-title" hidden>
+                <div class="report-heading">
+                    <div>
+                        <p class="eyebrow">SETTINGS · PREVIEW ONLY</p>
+                        <h2 id="admin-verdict-title">Santa's verdict so far</h2>
+                        <p id="admin-verdict-period"></p>
+                    </div>
+                    <span class="report-stamp" aria-hidden="true">✉</span>
+                </div>
+                <div class="christmas-report">
+                    <div class="christmas-report-heading">
+                        <p class="eyebrow">SANTA'S CHRISTMAS EVE VERDICT</p>
+                        <h3 id="admin-christmas-report-title"></h3>
+                        <p id="admin-christmas-report-period"></p>
+                    </div>
+                    <div class="christmas-results" id="admin-christmas-results" aria-live="polite"></div>
+                </div>
+                <button class="button button-dark report-edit" id="back-to-settings" type="button">Back to settings</button>
+            </section>
         </section>
 
         <section class="record-card" id="record-card" aria-labelledby="current-child-name">
